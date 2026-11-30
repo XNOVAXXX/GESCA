@@ -8,8 +8,8 @@ export function IngresarView(p: IngresarProps) {
   return (
     <ScrollView contentContainerStyle={styles.contenedor} keyboardShouldPersistTaps="handled">
       <Logo />
-      <Text style={styles.titulo}>Ingreso administrativo</Text>
-      <Text style={styles.subtitulo}>Para Administración de Espacios y Coordinación.</Text>
+      <Text style={styles.titulo}>Ingresar</Text>
+      <Text style={styles.subtitulo}>Ingresa con tu correo y contraseña.</Text>
       {p.avisoSesion && <Text style={styles.avisoSesion}>{p.avisoSesion}</Text>}
 
       <Text style={styles.etiqueta}>Correo</Text>
@@ -45,8 +45,8 @@ export function IngresarView(p: IngresarProps) {
         <Text style={styles.textoBoton}>{p.enviando ? 'Ingresando…' : 'Ingresar'}</Text>
       </Pressable>
 
-      <Pressable onPress={p.irAVerificarCorreo} accessibilityRole="link">
-        <Text style={styles.enlace}>¿Vas a reservar un espacio? Verifica tu correo con un código</Text>
+      <Pressable onPress={p.irACrearCuenta} accessibilityRole="link">
+        <Text style={styles.enlace}>¿No tienes cuenta? Créala para reservar</Text>
       </Pressable>
     </ScrollView>
   );

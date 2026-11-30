@@ -21,11 +21,6 @@ export const styles = StyleSheet.create({
     color: colors.textoSuave,
     marginBottom: spacing.lg,
   },
-  campoCodigo: {
-    ...typography.titulo,
-    letterSpacing: 8,
-    textAlign: 'center',
-  },
   aviso: {
     ...typography.pequeno,
     color: colors.textoSuave,
