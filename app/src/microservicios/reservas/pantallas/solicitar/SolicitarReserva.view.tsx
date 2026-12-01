@@ -9,7 +9,7 @@ export function SolicitarReservaView(p: SolicitarReservaProps) {
       <Text style={styles.titulo}>Solicitar reserva</Text>
       <Text style={styles.subtitulo}>{p.nombreEspacio}</Text>
       {!p.correoVerificado && (
-        <Text style={styles.aviso}>Al radicar te pediremos verificar tu correo con un código.</Text>
+        <Text style={styles.aviso}>Al radicar te pediremos ingresar o crear tu cuenta.</Text>
       )}
 
       <Text style={styles.etiqueta}>Día (máximo 15 días de anticipación)</Text>
@@ -116,7 +116,7 @@ export function SolicitarReservaView(p: SolicitarReservaProps) {
         onPress={p.enviar}
       >
         <Text style={styles.textoBoton}>
-          {p.enviando ? 'Enviando…' : p.correoVerificado ? 'Radicar solicitud' : 'Verificar correo y radicar'}
+          {p.enviando ? 'Enviando…' : p.correoVerificado ? 'Radicar solicitud' : 'Ingresar y radicar'}
         </Text>
       </Pressable>
     </ScrollView>

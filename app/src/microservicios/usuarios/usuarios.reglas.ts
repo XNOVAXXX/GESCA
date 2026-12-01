@@ -1,6 +1,6 @@
 // Reglas de acceso que se validan en pantalla antes de llamar a Supabase Auth.
 
-export const LONGITUD_CODIGO = 6; // RNF01: código de verificación enviado al correo
+export const LONGITUD_MINIMA_CONTRASENA = 6; // igual a minimum_password_length de Supabase Auth
 export const DOMINIO_INSTITUCIONAL = '@pascualbravo.edu.co'; // RN05
 
 // Sin expresiones regulares con retroceso: un "@" único, sin espacios y un dominio con punto interno.
@@ -18,10 +18,10 @@ export function validarCorreo(correo: string): string | null {
   return valido ? null : 'Escribe un correo válido.';
 }
 
-export function validarCodigo(codigo: string): string | null {
-  return new RegExp(`^\\d{${LONGITUD_CODIGO}}$`).test(codigo.trim())
+export function validarContrasena(contrasena: string): string | null {
+  return contrasena.length >= LONGITUD_MINIMA_CONTRASENA
     ? null
-    : `El código tiene ${LONGITUD_CODIGO} dígitos.`;
+    : `La contraseña debe tener al menos ${LONGITUD_MINIMA_CONTRASENA} caracteres.`;
 }
 
 // RN05: los correos externos necesitan aprobación de Coordinación.

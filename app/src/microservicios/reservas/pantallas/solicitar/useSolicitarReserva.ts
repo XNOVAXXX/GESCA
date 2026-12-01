@@ -94,10 +94,10 @@ export function useSolicitarReserva() {
     setErrores(encontrados);
     if (encontrados.length > 0) return; // HU01 escenario 2: el formulario sigue en edición
 
-    // Solo un correo verificado puede radicar (RNF01). Después de verificar vuelve a este formulario.
+    // Solo un usuario con sesión puede radicar (RNF01). Después de ingresar vuelve a este formulario.
     if (!perfil) {
       const volver = `/reservas/solicitar?espacioId=${encodeURIComponent(espacioId)}&nombre=${encodeURIComponent(nombre)}`;
-      router.push({ pathname: '/acceso/verificar', params: { volver } });
+      router.push({ pathname: '/acceso/ingresar', params: { volver } });
       return;
     }
 

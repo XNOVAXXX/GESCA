@@ -20,17 +20,13 @@ export function useCierrePorInactividad() {
 
   useEffect(() => {
     if (!perfil) return;
-    const rol = perfil.rol;
     ultimaActividad.current = Date.now();
 
     const revisar = async () => {
       if (!sesionInactiva(ultimaActividad.current)) return;
       // Primero se cierran las pantallas abiertas, para que su protección por rol no redirija sin el aviso.
       if (router.canDismiss()) router.dismissAll();
-      router.replace({
-        pathname: rol === 'solicitante' ? '/acceso/verificar' : '/acceso/ingresar',
-        params: { motivo: 'inactividad' },
-      });
+      router.replace({ pathname: '/acceso/ingresar', params: { motivo: 'inactividad' } });
       await cerrarSesion();
     };
 

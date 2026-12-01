@@ -64,40 +64,35 @@ await test('credenciales válidas: sesión con rol admin', async () => {
   assert.equal(p.nombre, 'Admin de Prueba');
 });
 
-// --- INSOFT-24: Solicitante con código de 6 dígitos ---------------------------------------
+// --- INSOFT-24: Solicitante crea su cuenta con correo y contraseña (sin código) -----------
 const correoExterno = `visitante.${sufijo}@gmail.com`;
+const contrasenaExterno = 'Clave-visitante-123';
 
-await test('solicitante nuevo: el código de 6 dígitos abre sesión como solicitante', async () => {
-  const { error: e1 } = await admin.auth.admin.createUser({
-    email: correoExterno,
-    email_confirm: true,
-    user_metadata: { nombre: 'Visitante Externo' },
-  });
-  assert.ifError(e1);
-
-  const { data, error: e2 } = await admin.auth.admin.generateLink({ type: 'magiclink', email: correoExterno });
-  assert.ifError(e2);
-  const codigo = data.properties.email_otp;
-  assert.match(codigo, /^\d{6}$/);
-
+await test('solicitante nuevo con correo externo: crear cuenta abre sesión de inmediato', async () => {
   const c = cliente();
-  const { error: e3 } = await c.auth.verifyOtp({ email: correoExterno, token: codigo, type: 'email' });
-  assert.ifError(e3);
+  const { data, error } = await c.auth.signUp({
+    email: correoExterno,
+    password: contrasenaExterno,
+    options: { data: { nombre: 'Visitante Externo' } },
+  });
+  assert.ifError(error);
+  assert.ok(data.session, 'debía abrir sesión sin confirmar el correo');
   const p = await perfilPropio(c);
   assert.equal(p.rol, 'solicitante');
   assert.equal(p.correo, correoExterno);
   assert.equal(p.nombre, 'Visitante Externo');
 });
 
-await test('código incorrecto: no abre sesión', async () => {
-  const { error } = await cliente().auth.verifyOtp({ email: correoExterno, token: '000000', type: 'email' });
-  assert.ok(error, 'debía fallar');
+await test('solicitante: vuelve a entrar con su contraseña', async () => {
+  const c = cliente();
+  const { error } = await c.auth.signInWithPassword({ email: correoExterno, password: contrasenaExterno });
+  assert.ifError(error);
+  assert.equal((await perfilPropio(c)).rol, 'solicitante');
 });
 
 await test('un solicitante no puede subirse de rol', async () => {
-  const { data } = await admin.auth.admin.generateLink({ type: 'magiclink', email: correoExterno });
   const c = cliente();
-  await c.auth.verifyOtp({ email: correoExterno, token: data.properties.email_otp, type: 'email' });
+  await c.auth.signInWithPassword({ email: correoExterno, password: contrasenaExterno });
   const { data: u } = await c.auth.getUser();
   await c.schema('usuarios').from('perfiles').update({ rol: 'admin' }).eq('id', u.user.id);
   const p = await perfilPropio(c);

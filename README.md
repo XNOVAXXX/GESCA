@@ -25,7 +25,7 @@ base de datos, su Edge Function cuando necesita lógica de servidor y su propio 
 app/                              App Expo (web, Android, iOS)
   src/app/                        Rutas: solo unen un hook con una vista
   src/microservicios/
-    usuarios/                     Ingreso con contraseña, código al correo, sesión
+    usuarios/                     Ingreso y registro con correo y contraseña, sesión
       usuarios.api.ts             DATOS: único archivo que habla con Supabase
       usuarios.reglas.ts          Reglas que se validan en pantalla
       usuarios.tipos.ts           Tipos del dominio
@@ -44,7 +44,6 @@ supabase/
   functions/_compartido/          Código que comparten las Edge Functions
   tests/usuarios/                 Prueba de acceso contra Supabase local
   tests/reservas/                 Reglas RN01 a RN06, bandejas y mis reservas (pgTAP) y concurrencia
-  templates/                      Correo con el código de acceso
   seed.sql                        Espacios de ejemplo
 docs/                             Arquitectura, plan de desarrollo y análisis del stack
 docker-compose.yml                Levanta la app web en Docker
@@ -123,7 +122,7 @@ Son 6 pruebas, 2 por integrante. Cada uno sube las suyas en su propio commit.
 
 | Integrante | Archivo | Pruebas |
 |---|---|---|
-| Julián Buitrago | `src/microservicios/usuarios/usuarios.api.test.ts` | 1. Contraseña incorrecta da un error genérico · 2. El código correcto abre sesión como solicitante |
+| Julián Buitrago | `src/microservicios/usuarios/usuarios.api.test.ts` | 1. Contraseña incorrecta da un error genérico · 2. Crear cuenta con contraseña abre sesión como solicitante |
 | John García | `src/microservicios/reservas/reservas.reglas.test.ts` | 3. Rechaza más de 2 horas · 4. Rechaza más de 15 días de anticipación |
 | Juan Ocampo | `src/microservicios/reservas/reservas.api.test.ts` | 5. Un cruce de horario muestra un mensaje claro |
 | Juan Ocampo | `src/microservicios/usuarios/usuarios.reglas.test.ts` | 6. Correo externo va a Coordinación |
@@ -144,8 +143,8 @@ secreto `SONAR_TOKEN`. También se puede levantar SonarQube local con Docker. Lo
 
 | Quién | Cómo entra | Pantalla |
 |---|---|---|
-| Administrador de Espacios y Coordinador | Correo y contraseña | `/acceso/ingresar` |
-| Solicitante (estudiante, docente o externo) | Código de 6 dígitos al correo, sin contraseña | `/acceso/verificar` (también se abre al radicar sin sesión) |
+| Todos los roles | Correo y contraseña | `/acceso/ingresar` (también se abre al radicar sin sesión) |
+| Solicitante nuevo (estudiante, docente o externo) | Crea su cuenta con nombre, correo y contraseña, sin código por correo | `/acceso/crear-cuenta` |
 
 Todo usuario nuevo queda como `solicitante`. Después, el administrador asigna los roles desde
 **Mi panel → Usuarios y roles** (`/admin/usuarios`). La base de datos solo deja cambiar roles a un
@@ -165,7 +164,7 @@ solicitudes ni aprobaciones (RN03).
    sola cuando alguien reserva (Supabase Realtime, canal público `ocupacion`).
 2. **Solicitar** (`/reservas/solicitar`): se elige el día, se escriben la hora de inicio, la de fin (máx. 2 h)
    y el motivo, y se piden los recursos del espacio (micrófonos, sillas…) sin pasar de los disponibles.
-   Sin sesión, la app pide el código al correo antes de radicar. `reservas.radicar()` guarda la reserva y sus
+   Sin sesión, la app pide ingresar (o crear cuenta) antes de radicar. `reservas.radicar()` guarda la reserva y sus
    recursos en una sola transacción.
 3. **Aprobar o rechazar** (**Mi panel → Bandeja de aprobación**, `/aprobaciones/bandeja`): el administrador
    ve las solicitudes que RN05 le envía a él y el coordinador las suyas. Rechazar pide una justificación.
@@ -190,15 +189,12 @@ se agregan `SMTP_HOST` (`smtp.gmail.com`), `SMTP_PORT` (`465`), `SMTP_USER` (el 
 Para el proyecto en la nube:
 
 1. **Exponer los esquemas**: Project Settings → Data API → Exposed schemas: `usuarios`, `espacios`, `reservas`.
-2. **Código en vez de enlace**: Authentication → Emails → plantillas *Confirm signup* y *Magic Link*: pegar
-   `supabase/templates/codigo-acceso.html` (usa `{{ .Token }}`).
+2. **Sin confirmación por correo**: Authentication → Sign In / Providers → Email: apagar *Confirm email*
+   (dejar *Enable Email provider* encendido). Así la cuenta nueva abre sesión de inmediato.
 3. **Crear el primer administrador**: Authentication → Users → Add user (con contraseña y
    *Auto Confirm User*), y luego en SQL Editor:
    `update usuarios.perfiles set rol = 'admin' where correo = 'correo@pascualbravo.edu.co';`
    Los siguientes roles se asignan desde la app.
-4. **Correos a cualquier persona**: el servidor de correo incluido en Supabase solo envía a los miembros
-   del equipo del proyecto y unos pocos por hora. Para la demo con otros correos hay que configurar SMTP
-   propio en Authentication → Emails → SMTP Settings.
 
 La prueba `supabase/tests/usuarios/acceso.test.mjs` revisa ambos ingresos contra el Supabase local y corre en el CI.
 

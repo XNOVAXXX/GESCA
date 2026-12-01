@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
   });
 
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return responder(401, { error: 'Debes verificar tu correo para radicar una solicitud.' });
+  if (!auth.user) return responder(401, { error: 'Debes iniciar sesión para radicar una solicitud.' });
 
   let s: Solicitud;
   try {

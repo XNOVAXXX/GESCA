@@ -22,7 +22,7 @@ export default function RootLayout() {
         <Stack.Screen name="reservas/mias" options={{ title: 'Mis reservas' }} />
         <Stack.Screen name="aprobaciones/bandeja" options={{ title: 'Bandeja de aprobación' }} />
         <Stack.Screen name="acceso/ingresar" options={{ title: 'Ingresar' }} />
-        <Stack.Screen name="acceso/verificar" options={{ title: 'Verificar correo' }} />
+        <Stack.Screen name="acceso/crear-cuenta" options={{ title: 'Crear cuenta' }} />
         <Stack.Screen name="panel" options={{ title: 'Mi panel' }} />
         <Stack.Screen name="admin/usuarios" options={{ title: 'Usuarios y roles' }} />
         <Stack.Screen name="admin/espacios" options={{ title: 'Gestionar espacios' }} />

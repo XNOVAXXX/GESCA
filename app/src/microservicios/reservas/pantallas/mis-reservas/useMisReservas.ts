@@ -18,10 +18,10 @@ export function useMisReservas() {
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
 
-  // Sin sesión, primero se verifica el correo y luego se vuelve aquí.
+  // Sin sesión, primero se ingresa y luego se vuelve aquí.
   useEffect(() => {
     if (!verificando && !perfil) {
-      router.replace({ pathname: '/acceso/verificar', params: { volver: '/reservas/mias' } });
+      router.replace({ pathname: '/acceso/ingresar', params: { volver: '/reservas/mias' } });
     }
   }, [verificando, perfil]);
 

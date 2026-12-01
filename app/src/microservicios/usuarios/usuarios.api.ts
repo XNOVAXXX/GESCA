@@ -1,5 +1,5 @@
 // Microservicio de USUARIOS: Supabase Auth + tabla usuarios.perfiles (RNF01, RN05).
-// Administrador y Coordinador entran con contraseña; el solicitante, con un código al correo.
+// Todos los roles entran con correo y contraseña; el solicitante crea su cuenta él mismo.
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/compartido/supabase';
 import type { Perfil, Rol } from './usuarios.tipos';
@@ -16,30 +16,23 @@ export async function iniciarSesionConContrasena(correo: string, contrasena: str
     await supabase.auth.signOut();
     throw new Error(CREDENCIALES_INVALIDAS);
   }
-  if (perfil.rol === 'solicitante') {
-    await supabase.auth.signOut();
-    throw new Error('Este ingreso es para Administración y Coordinación. Para reservar, verifica tu correo con un código.');
-  }
   return perfil;
 }
 
-// Envía un código de 6 dígitos al correo. Si el correo es nuevo, crea el usuario como solicitante.
-export async function enviarCodigo(correo: string, nombre: string): Promise<void> {
-  const { error } = await supabase.auth.signInWithOtp({
+// Crea la cuenta de un solicitante con correo y contraseña, sin código ni enlace por correo.
+// Requiere "Confirm email" apagado en Supabase Auth; si está encendido, Supabase no abre sesión.
+export async function registrarSolicitante(nombre: string, correo: string, contrasena: string): Promise<Perfil> {
+  const { data, error } = await supabase.auth.signUp({
     email: correo.trim().toLowerCase(),
-    options: { shouldCreateUser: true, data: { nombre: nombre.trim() } },
+    password: contrasena,
+    options: { data: { nombre: nombre.trim() } },
   });
-  if (error?.status === 429) throw new Error('Ya enviamos un código hace poco. Espera un momento y vuelve a intentarlo.');
-  if (error) throw new Error('No se pudo enviar el código. Revisa el correo e inténtalo de nuevo.');
-}
-
-export async function verificarCodigo(correo: string, codigo: string): Promise<Perfil> {
-  const { error } = await supabase.auth.verifyOtp({
-    email: correo.trim().toLowerCase(),
-    token: codigo.trim(),
-    type: 'email',
-  });
-  if (error) throw new Error('El código no es válido o ya venció. Pide uno nuevo.');
+  if (error?.code === 'user_already_exists' || error?.status === 422) {
+    throw new Error('Ya existe una cuenta con ese correo. Ingresa con tu contraseña.');
+  }
+  if (error?.code === 'weak_password') throw new Error('La contraseña es muy débil. Usa al menos 6 caracteres.');
+  if (error) throw new Error('No se pudo crear la cuenta. Inténtalo de nuevo.');
+  if (!data.session) throw new Error('La cuenta se creó, pero no se pudo abrir la sesión. Intenta ingresar.');
 
   const perfil = await obtenerPerfil();
   if (!perfil) throw new Error('No encontramos tu perfil. Inténtalo de nuevo.');
