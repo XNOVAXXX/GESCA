@@ -3,8 +3,19 @@
 export const LONGITUD_MINIMA_CONTRASENA = 6; // igual a minimum_password_length de Supabase Auth
 export const DOMINIO_INSTITUCIONAL = '@pascualbravo.edu.co'; // RN05
 
+// Sin expresiones regulares con retroceso: un "@" único, sin espacios y un dominio con punto interno.
 export function validarCorreo(correo: string): string | null {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim()) ? null : 'Escribe un correo válido.';
+  const valor = correo.trim();
+  const arroba = valor.indexOf('@');
+  const dominio = valor.slice(arroba + 1);
+  const valido =
+    arroba > 0 &&
+    arroba === valor.lastIndexOf('@') &&
+    !/\s/.test(valor) &&
+    dominio.includes('.') &&
+    !dominio.startsWith('.') &&
+    !dominio.endsWith('.');
+  return valido ? null : 'Escribe un correo válido.';
 }
 
 export function validarContrasena(contrasena: string): string | null {

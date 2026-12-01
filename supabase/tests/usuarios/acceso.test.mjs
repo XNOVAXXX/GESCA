@@ -2,6 +2,7 @@
 // Uso (desde app/, para tener @supabase/supabase-js):
 //   SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... node ../supabase/tests/usuarios/acceso.test.mjs
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { createRequire } from 'node:module';
 
 // supabase-js se toma de app/node_modules (el directorio desde donde se ejecuta).
@@ -10,23 +11,14 @@ const { createClient } = createRequire(`${process.cwd()}/`)('@supabase/supabase-
 const url = process.env.SUPABASE_URL;
 const anonKey = process.env.SUPABASE_ANON_KEY;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-assert.ok(url && anonKey && serviceKey, 'Faltan SUPABASE_URL, SUPABASE_ANON_KEY o SUPABASE_SERVICE_ROLE_KEY');
+if (!url || !anonKey || !serviceKey) {
+  throw new Error('Faltan SUPABASE_URL, SUPABASE_ANON_KEY o SUPABASE_SERVICE_ROLE_KEY');
+}
 
 const sinSesion = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(url, serviceKey, sinSesion);
 const cliente = () => createClient(url, anonKey, sinSesion);
 const sufijo = Date.now();
-
-let fallos = 0;
-async function prueba(nombre, fn) {
-  try {
-    await fn();
-    console.log(`ok - ${nombre}`);
-  } catch (e) {
-    fallos++;
-    console.log(`not ok - ${nombre}\n  ${e.message}`);
-  }
-}
 
 async function perfilPropio(c) {
   const { data: u } = await c.auth.getUser();
@@ -39,7 +31,7 @@ async function perfilPropio(c) {
 const correoAdmin = `admin.${sufijo}@pascualbravo.edu.co`;
 const contrasena = 'Clave-segura-123';
 
-await prueba('crear un administrador (Auth + rol en usuarios.perfiles)', async () => {
+await test('crear un administrador (Auth + rol en usuarios.perfiles)', async () => {
   const { data, error } = await admin.auth.admin.createUser({
     email: correoAdmin,
     password: contrasena,
@@ -51,19 +43,19 @@ await prueba('crear un administrador (Auth + rol en usuarios.perfiles)', async (
   assert.ifError(e2);
 });
 
-await prueba('contraseña incorrecta: rechazada sin decir qué dato falló', async () => {
+await test('contraseña incorrecta: rechazada sin decir qué dato falló', async () => {
   const { error } = await cliente().auth.signInWithPassword({ email: correoAdmin, password: 'otra-clave' });
   assert.ok(error, 'debía fallar');
   assert.equal(error.code, 'invalid_credentials');
 });
 
-await prueba('correo inexistente: mismo error que contraseña incorrecta', async () => {
+await test('correo inexistente: mismo error que contraseña incorrecta', async () => {
   const { error } = await cliente().auth.signInWithPassword({ email: `nadie.${sufijo}@pascualbravo.edu.co`, password: contrasena });
   assert.ok(error, 'debía fallar');
   assert.equal(error.code, 'invalid_credentials');
 });
 
-await prueba('credenciales válidas: sesión con rol admin', async () => {
+await test('credenciales válidas: sesión con rol admin', async () => {
   const c = cliente();
   const { error } = await c.auth.signInWithPassword({ email: correoAdmin, password: contrasena });
   assert.ifError(error);
@@ -76,7 +68,7 @@ await prueba('credenciales válidas: sesión con rol admin', async () => {
 const correoExterno = `visitante.${sufijo}@gmail.com`;
 const contrasenaExterno = 'Clave-visitante-123';
 
-await prueba('solicitante nuevo: crear cuenta abre sesión de inmediato como solicitante', async () => {
+await test('solicitante nuevo con correo externo: crear cuenta abre sesión de inmediato', async () => {
   const c = cliente();
   const { data, error } = await c.auth.signUp({
     email: correoExterno,
@@ -91,14 +83,14 @@ await prueba('solicitante nuevo: crear cuenta abre sesión de inmediato como sol
   assert.equal(p.nombre, 'Visitante Externo');
 });
 
-await prueba('solicitante: vuelve a entrar con su contraseña', async () => {
+await test('solicitante: vuelve a entrar con su contraseña', async () => {
   const c = cliente();
   const { error } = await c.auth.signInWithPassword({ email: correoExterno, password: contrasenaExterno });
   assert.ifError(error);
   assert.equal((await perfilPropio(c)).rol, 'solicitante');
 });
 
-await prueba('un solicitante no puede subirse de rol', async () => {
+await test('un solicitante no puede subirse de rol', async () => {
   const c = cliente();
   await c.auth.signInWithPassword({ email: correoExterno, password: contrasenaExterno });
   const { data: u } = await c.auth.getUser();
@@ -106,6 +98,3 @@ await prueba('un solicitante no puede subirse de rol', async () => {
   const p = await perfilPropio(c);
   assert.equal(p.rol, 'solicitante');
 });
-
-console.log(fallos === 0 ? '\nTodas las pruebas de acceso pasaron.' : `\n${fallos} prueba(s) fallaron.`);
-process.exit(fallos === 0 ? 0 : 1);

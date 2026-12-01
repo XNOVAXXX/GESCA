@@ -17,8 +17,9 @@ base de datos, su Edge Function cuando necesita lógica de servidor y su propio 
 | Microservicio | Base de datos | Edge Function | Módulo de la app |
 |---|---|---|---|
 | Usuarios | esquema `usuarios` + Supabase Auth | (usa Auth directo) | `app/src/microservicios/usuarios/` |
-| Espacios | esquema `espacios` | (lectura directa con RLS) | `app/src/microservicios/espacios/` |
-| Reservas | esquema `reservas` | `svc-reservas` | `app/src/microservicios/reservas/` |
+| Espacios | esquema `espacios` | `svc-espacios` (crear, editar, mantenimiento, recursos); lectura directa con RLS | `app/src/microservicios/espacios/` |
+| Reservas | esquema `reservas` | `svc-reservas` (radicar) y `svc-aprobaciones` (aprobar, rechazar, cancelar) | `app/src/microservicios/reservas/` |
+| Notificaciones | (lee `reservas`, `espacios` y `usuarios`) | `svc-notificaciones` (correo al cambiar de estado) | (lo llama `svc-aprobaciones`) |
 
 ```
 app/                              App Expo (web, Android, iOS)
@@ -39,9 +40,10 @@ app/                              App Expo (web, Android, iOS)
   Dockerfile, nginx.conf          Imagen de la app web
 supabase/
   migrations/                     Un archivo por esquema: usuarios, espacios, reservas
-  functions/svc-reservas/         Edge Function del microservicio de reservas
+  functions/svc-*/                Edge Functions: svc-reservas, svc-espacios, svc-aprobaciones, svc-notificaciones
+  functions/_compartido/          Código que comparten las Edge Functions
   tests/usuarios/                 Prueba de acceso contra Supabase local
-  tests/reservas/                 Reglas RN01 a RN06 (pgTAP) y concurrencia
+  tests/reservas/                 Reglas RN01 a RN06, bandejas y mis reservas (pgTAP) y concurrencia
   seed.sql                        Espacios de ejemplo
 docs/                             Arquitectura, plan de desarrollo y análisis del stack
 docker-compose.yml                Levanta la app web en Docker
@@ -152,8 +154,37 @@ Cada rol ve solo sus opciones en el panel, y las pantallas protegidas devuelven 
 tenga el rol. La sesión se cierra sola tras 15 minutos sin actividad (RNF02).
 
 El administrador registra, edita y pone en mantenimiento los espacios desde **Mi panel → Gestionar espacios**
-(`/admin/espacios`). Poner un espacio en mantenimiento pide un motivo, y mientras siga así no recibe
+(`/admin/espacios`). En **Recursos** de cada espacio registra los ítems y su cantidad. Poner un espacio en mantenimiento pide un motivo, y mientras siga así no recibe
 solicitudes ni aprobaciones (RN03).
+
+## Flujo de una reserva
+
+1. **Consultar** (`/`): el calendario filtra por día, tipo de espacio y capacidad mínima, y muestra en cada
+   espacio sus franjas ocupadas. Los espacios en mantenimiento aparecen bloqueados. La ocupación se actualiza
+   sola cuando alguien reserva (Supabase Realtime, canal público `ocupacion`).
+2. **Solicitar** (`/reservas/solicitar`): se elige el día, se escriben la hora de inicio, la de fin (máx. 2 h)
+   y el motivo, y se piden los recursos del espacio (micrófonos, sillas…) sin pasar de los disponibles.
+   Sin sesión, la app pide ingresar (o crear cuenta) antes de radicar. `reservas.radicar()` guarda la reserva y sus
+   recursos en una sola transacción.
+3. **Aprobar o rechazar** (**Mi panel → Bandeja de aprobación**, `/aprobaciones/bandeja`): el administrador
+   ve las solicitudes que RN05 le envía a él y el coordinador las suyas. Rechazar pide una justificación.
+4. **Seguir y cancelar** (**Mi panel → Mis reservas**, `/reservas/mias`): el solicitante ve el estado de cada
+   reserva y la justificación cuando se rechaza. Puede cancelar con justificación hasta 24 h antes.
+
+Las consultas `reservas.mis_reservas()` y `reservas.bandeja_pendiente()` filtran por el usuario de la sesión;
+las decisiones pasan por el trigger `al_cambiar_estado`. Las pruebas están en `supabase/tests/reservas/consultas.test.sql`.
+
+### Edge Functions en la nube
+
+Cada cambio de las funciones se publica desde la raíz del repo:
+
+```bash
+npx supabase functions deploy svc-reservas svc-espacios svc-aprobaciones svc-notificaciones
+```
+
+Para que `svc-notificaciones` envíe los correos (INSOFT-40), en Supabase → Edge Functions → **Secrets**
+se agregan `SMTP_HOST` (`smtp.gmail.com`), `SMTP_PORT` (`465`), `SMTP_USER` (el correo) y `SMTP_PASS`
+(la contraseña de aplicación de Gmail). Sin esos secretos todo funciona igual, solo que no se envía el correo.
 
 Para el proyecto en la nube:
 
